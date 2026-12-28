@@ -34,13 +34,13 @@ const createLocationIcon = (number) => {
   });
 };
 
-// Custom icon for photo spots (camera icon in yellow)
+// Custom icon for photo spots (camera icon in red)
 const createPhotoIcon = () => {
   return L.divIcon({
     className: 'custom-photo-icon',
     html: `<div style="
-      background-color: #FFD700;
-      color: #333;
+      background-color: #FF0000;
+      color: white;
       border-radius: 50%;
       width: 28px;
       height: 28px;
@@ -109,11 +109,11 @@ const RouteMap = ({ locations, selectedLocation, onLocationSelect }) => {
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      {/* Yellow dashed route line (real walking route) */}
+      {/* Red dashed route line (real walking route) */}
       {routeCoordinates.length > 0 && (
         <Polyline
           positions={routeCoordinates}
-          color="#FFD700"
+          color="#FF0000"
           weight={4}
           dashArray="10, 10"
           opacity={0.8}
