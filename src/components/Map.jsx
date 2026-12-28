@@ -1,4 +1,5 @@
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
+import { useState, useEffect } from 'react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
@@ -55,11 +56,51 @@ const createPhotoIcon = () => {
   });
 };
 
+// Fetch real walking route from OSRM API
+const fetchWalkingRoute = async (coordinates) => {
+  try {
+    // Convert coordinates to OSRM format: lng,lat;lng,lat
+    const coordsString = coordinates
+      .map(coord => `${coord[1]},${coord[0]}`)
+      .join(';');
+
+    const response = await fetch(
+      `https://router.project-osrm.org/route/v1/foot/${coordsString}?overview=full&geometries=geojson`
+    );
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch route');
+    }
+
+    const data = await response.json();
+
+    if (data.code !== 'Ok' || !data.routes || data.routes.length === 0) {
+      throw new Error('No route found');
+    }
+
+    // Extract route coordinates from GeoJSON
+    const routeCoordinates = data.routes[0].geometry.coordinates.map(coord => [coord[1], coord[0]]);
+    return routeCoordinates;
+  } catch (error) {
+    console.error('Error fetching route:', error);
+    // Fallback to direct line if API fails
+    return coordinates;
+  }
+};
+
 const RouteMap = ({ locations, selectedLocation, onLocationSelect }) => {
   const center = [55.7558, 37.6173];
+  const [routeCoordinates, setRouteCoordinates] = useState([]);
 
-  // Create route polyline from location coordinates
-  const routeCoordinates = locations.map(loc => loc.coordinates);
+  useEffect(() => {
+    const loadRoute = async () => {
+      const coords = locations.map(loc => loc.coordinates);
+      const walkingRoute = await fetchWalkingRoute(coords);
+      setRouteCoordinates(walkingRoute);
+    };
+
+    loadRoute();
+  }, [locations]);
 
   return (
     <MapContainer center={center} zoom={13} style={{ height: '100%', width: '100%' }}>
@@ -68,14 +109,16 @@ const RouteMap = ({ locations, selectedLocation, onLocationSelect }) => {
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      {/* Yellow dashed route line */}
-      <Polyline
-        positions={routeCoordinates}
-        color="#FFD700"
-        weight={4}
-        dashArray="10, 10"
-        opacity={0.8}
-      />
+      {/* Yellow dashed route line (real walking route) */}
+      {routeCoordinates.length > 0 && (
+        <Polyline
+          positions={routeCoordinates}
+          color="#FFD700"
+          weight={4}
+          dashArray="10, 10"
+          opacity={0.8}
+        />
+      )}
 
       {/* Location markers */}
       {locations.map((location) => (
